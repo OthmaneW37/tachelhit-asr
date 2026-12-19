@@ -22,7 +22,7 @@ tags:
 
 # Tachelhit ASR ⵜⴰⵛⵍⵃⵉⵜ
 
-🚧 **Work in progress — no trained weights yet.**
+🚧 **Experimental: translations are often wrong. Not suitable for real use.**
 
 Speech recognition and speech translation for **Tachelhit** (Souss Amazigh, `shi`).
 
@@ -54,7 +54,11 @@ Clips whose subtitle cannot match the audio (more than 25 characters per second)
 
 ## Results
 
-Coming soon. Scores will be reported separately for films seen and not seen during training.
+| Test set | n | chrF ↑ (zero-shot → fine-tuned) | BLEU ↑ | WER ↓ |
+|---|---|---|---|---|
+| dahimi `test` (films seen in training) | 2035 | 8.7 → 16.6 | 1.1 | 120.0 |
+| dahimi `test_unseen` (films not seen) | 1738 | 9.0 → 16.9 | 1.1 | 118.3 |
+| tutlait_souss `test` | 150 | 11.2 → 16.2 | 0.8 | 118.8 |
 
 ## Limitations
 

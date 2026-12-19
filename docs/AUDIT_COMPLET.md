@@ -5,6 +5,8 @@
 > **Dépôt Hugging Face :** `OthmaneW/tachelhit-asr` (initialisé, aucun poids publié à ce jour)  
 > **Matériel cible :** AMD Radeon RX 9060 XT (16 Go VRAM, RDNA4 `gfx1200`) sous WSL2 Ubuntu 24.04 + ROCm 7.2.1  
 
+> **Mise à jour du 19 décembre 2026 :** les jalons 0 à 3 sont faits (hors publication), ainsi que l'outillage du jalon 4, le modèle MMS du jalon 5 et la démo locale du jalon 6. L'état à jour est dans [ROADMAP.md](ROADMAP.md) et les scores dans le [README](../README.md).
+
 Ce document sert de **dossier de référence unique** pour reprendre, corriger, améliorer et mener le projet **Tachelhit ASR** jusqu'à sa publication complète (modèles, premier benchmark ouvert de transcription Tachelhit, démo Hugging Face Spaces et rapport technique).
 
 ---

@@ -43,7 +43,7 @@ wsl -d Ubuntu-24.04 -u root -- bash -c "source scripts/env.sh; python -m tachelh
 wsl -d Ubuntu-24.04 -u root -- bash scripts/run_annotate.sh
 ```
 
-La première commande écrit un brouillon pour chacun des clips ; la seconde ouvre l'outil de correction sur
+La première commande écrit un brouillon pour chaque clip (déjà fait pour les 150 clips de test) ; la seconde ouvre l'outil de correction sur
 <http://localhost:7861>. Les corrections vont dans `data/bench/annotations.jsonl` : pense à commiter ce
 fichier, c'est le seul travail qu'aucune commande ne peut refaire.
 Les règles d'écriture sont dans [TRANSCRIPTION_GUIDE.md](TRANSCRIPTION_GUIDE.md).

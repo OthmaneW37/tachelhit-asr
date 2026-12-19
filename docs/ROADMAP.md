@@ -7,8 +7,9 @@
 - [x] Leak-free splits: validation for model selection, `dahimi` films held out as `test_unseen`
 - [x] Training filter for misaligned subtitles, SpecAugment, early stopping, optional LoRA
 - [x] Zero-shot baseline: whisper-small (first 500 `dahimi` test clips, all `tutlait_souss` test)
-- [ ] Re-run the zero-shot baseline on the full test sets and `test_unseen` (`scripts/run_phase_a.sh`)
-- [ ] Fine-tune whisper-small; report WER / CER / chrF / BLEU per test set, seen vs unseen films
+- [x] Zero-shot baseline on the full test sets and `test_unseen` (`scripts/run_phase_a.sh`)
+- [x] Fine-tune whisper-small; report WER / CER / chrF / BLEU per test set, seen vs unseen films
+- [ ] Try transcription (MMS) followed by text translation: transcription works far better than direct translation
 - [ ] Larger model: whisper-large-v3 with LoRA (`configs/whisper-large-v3-lora-shi2ar.yaml`)
 - [ ] Error analysis by a native speaker (what is lost in translation?)
 - [ ] Publish model + model card on the Hub
@@ -23,8 +24,10 @@
 - [ ] Transcribe 2–5 h of audio (licensed sources such as Common Voice Tashlhiyt + consented recordings)
 - [ ] Have a sample reviewed by a literate Tachelhit speaker; measure inter-annotator agreement
 - [ ] Publish `tachelhit-asr-bench` dataset (test set first)
-- [ ] Fine-tune Whisper / MMS for transcription; Tifinagh output via `tifinagh.py`
-- [ ] Gradio demo on Hugging Face Spaces
+- [x] Stock MMS baseline and fine-tuned adapter; Tifinagh output via `tifinagh.py` (`scripts/run_phase_b.sh`)
+- [x] Annotation tool with drafts (`tachelhit_asr.bench`, `scripts/annotate_app.py`); 150 clips ready to correct
+- [x] Local Gradio demo (`app.py`)
+- [ ] Publish the demo on Hugging Face Spaces
 - [ ] Short technical report
 
 ## Ideas for later

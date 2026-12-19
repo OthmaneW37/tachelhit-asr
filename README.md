@@ -67,11 +67,16 @@ python -m tachelhit_asr.train --config configs/whisper-small-shi2ar.yaml
 python -m tachelhit_asr.evaluate --model outputs/whisper-small-shi2ar
 python -m tachelhit_asr.evaluate --model outputs/whisper-small-shi2ar --sources dahimi --split test_unseen
 
-# 6. Use it
-python -m tachelhit_asr.transcribe recording.wav --model outputs/whisper-small-shi2ar
+# 6. Transcription: stock MMS baseline, then fine-tune its Tachelhit adapter
+python -m tachelhit_asr.train_ctc --config configs/mms-shi-latin.yaml
+
+# 7. Use it: Tifinagh, Latin and Arabic from the command line or in the browser
+tachelhit-asr recording.wav
+pip install -e ".[demo]" && python app.py
 ```
 
-On WSL, `scripts/run_phase_a.sh` runs steps 4–5 in one go and resumes where it stopped.
+On WSL, `scripts/run_phase_a.sh` runs steps 4–5 and `scripts/run_phase_b.sh` step 6, skipping what is
+already done; `demo.bat` starts the demo. French walkthrough: [docs/GUIDE_UTILISATION.md](docs/GUIDE_UTILISATION.md).
 
 ### Configs
 
@@ -80,22 +85,40 @@ On WSL, `scripts/run_phase_a.sh` runs steps 4–5 in one go and resumes where it
 | `smoke-test.yaml` | pipeline check | whisper-tiny, 16 clips, runs on CPU |
 | `whisper-small-shi2ar.yaml` | speech → Arabic | full fine-tuning, SpecAugment, early stopping |
 | `whisper-large-v3-lora-shi2ar.yaml` | speech → Arabic | LoRA adapters (`pip install -e ".[lora]"`); not yet run on 16 GB |
-| `whisper-small-shi-latin.yaml` | speech → Tachelhit (Latin) | Phase B starting point on ~2 h of data |
+| `mms-shi-latin.yaml` | speech → Tachelhit (Latin) | adapter of Meta MMS, 2.2 M weights, ~1 h 10 |
+| `whisper-small-shi-latin.yaml` | speech → Tachelhit (Latin) | Whisper alternative for Phase B; not yet run |
 
 ## Results
 
-Speech → Arabic text. Metrics are computed on normalised Arabic text (diacritics and alef/ya/ta-marbuta
-variants removed); `evaluate` also reports BLEU and 95% bootstrap intervals.
+Metrics are computed on normalised text. Raw numbers with 95% intervals are in [`results/`](results).
 
-| Model | Test set | n | WER ↓ | CER ↓ | chrF ↑ |
-|---|---|---|---|---|---|
-| whisper-small (zero-shot) | dahimi `test`, first 500 clips | 500 | 221.2 | 182.3 | 8.6 |
-| whisper-small (zero-shot) | tutlait_souss `test` | 150 | 138.9 | 115.9 | 11.6 |
-| whisper-small (fine-tuned) | dahimi `test` / `test_unseen` | – | – | – | – |
-| whisper-small (fine-tuned) | tutlait_souss `test` | – | – | – | – |
+### Transcription: speech → Tachelhit (Latin)
 
-Zero-shot error rates above 100% come from repetition loops: without fine-tuning, Whisper often repeats
-one word until the length limit. `evaluate` reports how often this happens as `loop_rate`.
+| Model | Test set | n | WER ↓ | CER ↓ |
+|---|---|---|---|---|
+| MMS-1B, stock `shi` adapter | tosd | 185 | 67.9 | 17.1 |
+| **MMS-1B, adapter fine-tuned here** | tosd | 185 | **50.7** | **11.2** |
+| MMS-1B, stock `shi` adapter | aitdihim_latin | 154 | 98.7 | 39.3 |
+| **MMS-1B, adapter fine-tuned here** | aitdihim_latin | 154 | **85.6** | **32.4** |
+
+`tosd` is read by a single speaker who is also in the training data, so its score is optimistic for other
+voices. `aitdihim_latin` transcripts are spelled informally and inconsistently (`bach`, `ikhessa`), which
+counts as errors. WER is high partly because word boundaries are not standardised.
+
+### Translation: speech → Arabic text
+
+| Model | Test set | n | WER ↓ | CER ↓ | chrF ↑ | BLEU ↑ |
+|---|---|---|---|---|---|---|
+| whisper-small (zero-shot) | dahimi `test` | 2035 | 227.4 | 185.8 | 8.7 | 0.1 |
+| **whisper-small (fine-tuned)** | dahimi `test` | 2035 | 120.0 | 90.3 | **16.6** | 1.1 |
+| whisper-small (zero-shot) | dahimi `test_unseen` | 1738 | 222.4 | 182.7 | 9.0 | 0.1 |
+| **whisper-small (fine-tuned)** | dahimi `test_unseen` | 1738 | 118.3 | 88.4 | **16.9** | 1.1 |
+| whisper-small (zero-shot) | tutlait_souss `test` | 150 | 149.3 | 126.2 | 11.2 | 0.1 |
+| **whisper-small (fine-tuned)** | tutlait_souss `test` | 150 | 118.8 | 86.1 | **16.2** | 0.8 |
+
+The fine-tuned model clearly beats zero-shot Whisper but **is not a usable translator yet**: it often
+catches the topic of a sentence and rarely its meaning. Error rates above 100% mean more wrong words than
+there are words in the reference.
 
 ## Related work
 
@@ -118,8 +141,13 @@ configs/              training configs (YAML -> Seq2SeqTrainingArguments, model 
 src/tachelhit_asr/
   data.py             dataset sources, leak-free splits, quality filter, 16 kHz audio decoding
   train.py            Whisper fine-tuning (full or LoRA), features computed on the fly
+  train_ctc.py        MMS adapter fine-tuning for transcription
+  infer.py            Whisper and MMS behind one interface, long recordings included
+  pipeline.py         audio -> Tifinagh, Latin and Arabic
+  bench.py            draft transcripts and human corrections for the benchmark
+  device.py           GPU settings (important on AMD)
   evaluate.py         evaluation + prediction dumps
-  transcribe.py       command-line inference, long recordings included
+  transcribe.py       `tachelhit-asr` command line
   metrics.py          WER / CER / chrF / BLEU, bootstrap intervals, repetition-loop rate
   text.py             Arabic, Latin and Tifinagh text normalisation
   tifinagh.py         IRCAM Latin <-> Tifinagh transliteration
@@ -132,4 +160,5 @@ See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Licence
 
-Code under MIT. Datasets and models keep the licences of their sources.
+Code under MIT. Datasets and models keep the licences of their sources; in particular Meta MMS, and so the
+transcription adapter trained from it, is CC-BY-NC 4.0 (non-commercial).
