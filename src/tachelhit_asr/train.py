@@ -23,6 +23,7 @@ from transformers import (
 )
 
 from .data import SAMPLING_RATE, Examples, decode_audio, load_source, quality_filter
+from .device import setup_device
 from .metrics import score
 
 MAX_LABEL_TOKENS = 448  # Whisper decoder context
@@ -114,6 +115,7 @@ def main() -> None:
     with open(args.config, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     set_seed(cfg.get("seed", 42))
+    setup_device()
 
     processor = WhisperProcessor.from_pretrained(
         cfg["model_name"], language=cfg["language"], task=cfg["task"]
@@ -153,6 +155,9 @@ def main() -> None:
         processing_class=processor,
         callbacks=callbacks,
     )
+    # Whisper's forward takes **kwargs but ignores `num_items_in_batch`, so the Trainer wrongly
+    # assumes the loss is already averaged over accumulation steps and gradients come out N x too big.
+    trainer.model_accepts_loss_kwargs = False
     output_dir = Path(trainer.args.output_dir)
     processor.save_pretrained(output_dir)
     trainer.train(resume_from_checkpoint=args.resume)

@@ -20,6 +20,7 @@ filters:                      # training data only
 model_config:
   apply_spec_augment: true    # time masking; the usual guard against overfitting ~20 h of data
   mask_time_prob: 0.05
+  dropout: 0.1
 
 early_stopping_patience: 4    # evaluations without a better chrF
 
@@ -29,15 +30,16 @@ training:
   gradient_accumulation_steps: 4    # effective batch 32
   per_device_eval_batch_size: 8
   learning_rate: 1.0e-5
-  warmup_steps: 500
-  max_steps: 5000
+  warmup_steps: 300
+  max_steps: 3000             # ~5 epochs; ~4 s/step on the RX 9060 XT
+  weight_decay: 0.01
   gradient_checkpointing: true
   bf16: true
   eval_strategy: steps
-  eval_steps: 500
+  eval_steps: 300
   save_strategy: steps
-  save_steps: 500
-  save_total_limit: 3
+  save_steps: 300
+  save_total_limit: 2        # ~3 GB each with the optimiser state
   logging_steps: 25
   predict_with_generate: true
   generation_max_length: 225

@@ -3,6 +3,8 @@
 import re
 import unicodedata
 
+from .tifinagh import normalize_latin, strip_annotation_tags
+
 _ARABIC_DIACRITICS = re.compile(r"[ً-ْٰـ]")  # harakat, dagger alef, tatweel
 _PUNCT = re.compile(r"[^\w\s]", re.UNICODE)
 _SPACES = re.compile(r"\s+")
@@ -31,8 +33,8 @@ def clean_arabic_target(text: str) -> str:
 
 
 def normalize_latin_transcript(text: str) -> str:
-    """Normalise IRCAM-Latin Tachelhit transcripts (keeps special letters like ɣ, ḍ, ɛ)."""
-    text = unicodedata.normalize("NFC", text.lower())
+    """Normalise Latin Tachelhit transcripts to IRCAM letters, without annotation marks."""
+    text = normalize_latin(strip_annotation_tags(text))
     text = text.replace("-", " ")
     text = _PUNCT.sub(" ", text)
     return _SPACES.sub(" ", text).strip()

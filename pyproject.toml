@@ -26,6 +26,9 @@ lora = ["peft>=0.13"]
 demo = ["gradio>=5"]
 track = ["wandb"]
 
+[project.scripts]
+tachelhit-asr = "tachelhit_asr.transcribe:main"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
@@ -39,3 +42,4 @@ target-version = "py310"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]

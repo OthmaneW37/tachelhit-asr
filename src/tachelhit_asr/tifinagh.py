@@ -22,6 +22,14 @@ _LATIN_TO_TIFINAGH: list[tuple[str, str]] = [
 ]
 
 _TIFINAGH_TO_LATIN = {tfng: latin for latin, tfng in _LATIN_TO_TIFINAGH if len(tfng) == 1}
+# One-way: the IRCAM alphabet has no "o" (French loanwords), the closest letter is "u".
+_LATIN_TO_TIFINAGH.append(("o", "ⵓ"))
+
+# Annotation marks of docs/TRANSCRIPTION_GUIDE.md: [fr:word] and [ar:word] keep the spoken word,
+# [noise], [music] and [?] stand for no word at all, * flags a word to review.
+_LOANWORD_TAG = re.compile(r"\[\s*(?:fr|ar)\s*:([^\]]*)\]", re.IGNORECASE)
+_EVENT_TAG = re.compile(r"\[[^\]]*\]")
+_SPACES = re.compile(r"[ \t]+")
 
 # Spellings people type instead of the IRCAM letters: other scholarly conventions and chat ASCII.
 _LETTER_VARIANTS = {
@@ -31,6 +39,15 @@ _LETTER_VARIANTS = {
 # Chat-alphabet digits stand for letters only when they touch a letter ("3li" but not "3 irgazn").
 _DIGIT_LETTERS = {"3": "ɛ", "7": "ḥ", "9": "q"}
 _DIGIT_IN_WORD = re.compile(r"(?<=[^\W\d_])[379]|[379](?=[^\W\d_])")
+
+
+def strip_annotation_tags(text: str) -> str:
+    """Remove annotation marks, keeping only words that were actually spoken."""
+    if "[" not in text and "*" not in text:
+        return text
+    text = _LOANWORD_TAG.sub(r" \1 ", text)
+    text = _EVENT_TAG.sub(" ", text).replace("*", "")
+    return _SPACES.sub(" ", text).strip()
 
 
 def normalize_latin(text: str) -> str:
@@ -43,7 +60,7 @@ def normalize_latin(text: str) -> str:
 
 def latin_to_tifinagh(text: str) -> str:
     """Transliterate IRCAM Latin text to Neo-Tifinagh. Unknown characters pass through."""
-    text = normalize_latin(text)
+    text = normalize_latin(strip_annotation_tags(text))
     out: list[str] = []
     i = 0
     while i < len(text):

@@ -80,3 +80,18 @@ def test_score_skips_empty_references_and_flags_loops():
     m = score(["نحن نحن نحن نحن نحن", "مرحبا"], ["اهلا", "  "])
     assert m["n"] == 1 and m["loop_rate"] == 100 and m["wer"] > 100
     assert score(["x"], [""])["n"] == 0
+
+
+def test_latin_scoring_follows_the_transcription_guide_tags():
+    assert normalize_latin_transcript("iwi [fr:telefon] ns [noise]") == "iwi telefon ns"
+    assert normalize_latin_transcript("[ar: lḥamdulillah ] [?] *tagant") == "lḥamdulillah tagant"
+    assert normalize_latin_transcript("[music]") == ""
+
+
+def test_latin_scoring_unifies_spelling_conventions():
+    # Meta MMS writes ġ š ε ḫ where IRCAM uses ɣ c ɛ x: not recognition errors.
+    assert normalize_latin_transcript("iġ šuf ε ḫ") == "iɣ cuf ɛ x"
+
+
+def test_tifinagh_drops_annotation_tags():
+    assert latin_to_tifinagh("*azul [noise] [fr:telefon]") == "ⴰⵣⵓⵍ ⵜⴻⵍⴻⴼⵓⵏ"
