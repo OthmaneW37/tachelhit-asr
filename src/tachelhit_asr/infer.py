@@ -64,6 +64,24 @@ def load_mms(base: str = MMS_MODEL, language: str = MMS_LANGUAGE, dtype=torch.fl
     return model, processor
 
 
+@torch.inference_mode()
+def ctc_transcribe(model: Wav2Vec2ForCTC, processor, arrays: list[np.ndarray]) -> list[str]:
+    """Greedy CTC decoding, spelled with IRCAM letters."""
+    inputs = processor.feature_extractor(
+        arrays, sampling_rate=SAMPLING_RATE, padding=True, return_attention_mask=True,
+        return_tensors="pt",
+    )
+    logits = model(
+        inputs.input_values.to(model.device, model.dtype),
+        attention_mask=inputs.attention_mask.to(model.device),
+    ).logits
+    # Frames that only cover padding must not be decoded.
+    lengths = model._get_feat_extract_output_lengths(inputs.attention_mask.sum(-1))
+    ids = logits.argmax(-1).cpu()
+    texts = [processor.tokenizer.decode(row[:n]) for row, n in zip(ids, lengths.tolist())]
+    return [normalize_latin(t).strip() for t in texts]
+
+
 class CTCRecognizer:
     """MMS with its stock adapter, or with one fine-tuned by `train_ctc.py` (pass its folder)."""
 
@@ -80,21 +98,8 @@ class CTCRecognizer:
         self.model.to(self.device).eval()
         self.generation: dict = {}
 
-    @torch.inference_mode()
     def __call__(self, arrays: list[np.ndarray]) -> list[str]:
-        inputs = self.processor.feature_extractor(
-            arrays, sampling_rate=SAMPLING_RATE, padding=True, return_attention_mask=True,
-            return_tensors="pt",
-        )
-        logits = self.model(
-            inputs.input_values.to(self.device, self.dtype),
-            attention_mask=inputs.attention_mask.to(self.device),
-        ).logits
-        # Frames that only cover padding must not be decoded.
-        lengths = self.model._get_feat_extract_output_lengths(inputs.attention_mask.sum(-1))
-        ids = logits.argmax(-1).cpu()
-        texts = [self.processor.tokenizer.decode(row[:n]) for row, n in zip(ids, lengths.tolist())]
-        return [normalize_latin(t).strip() for t in texts]
+        return ctc_transcribe(self.model, self.processor, arrays)
 
 
 def save_adapter(model: Wav2Vec2ForCTC, processor, out_dir: Path, base: str, language: str) -> None:

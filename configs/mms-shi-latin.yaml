@@ -1,0 +1,18 @@
+# Phase B: Tachelhit speech -> Latin transcription, fine-tuning the `shi` adapter of Meta MMS.
+# MMS weights are CC-BY-NC 4.0: the resulting adapter is for non-commercial use.
+model_name: facebook/mms-1b-all
+language: shi
+output_dir: outputs/mms-shi-latin
+seed: 42
+
+train_sources: [aitdihim_latin, tosd]
+eval_sources: [aitdihim_latin, tosd]
+filters:
+  min_duration: 0.3
+  max_duration: 15.0           # attention memory grows with the square of the duration
+  max_chars_per_second: 25
+
+batch_size: 8
+epochs: 12
+learning_rate: 3.0e-4
+warmup_steps: 100
