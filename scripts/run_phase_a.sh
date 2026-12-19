@@ -5,6 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
+limit_memory "scripts/$(basename "$0")" "$@"
+guard_disk &
 
 RUN=outputs/whisper-small-shi2ar
 mkdir -p outputs

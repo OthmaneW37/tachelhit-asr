@@ -1,0 +1,28 @@
+{
+  "model": "openai/whisper-small",
+  "split": "test_unseen",
+  "max_samples": null,
+  "generation": {
+    "language": "arabic",
+    "task": "transcribe",
+    "max_length": 225
+  },
+  "results": {
+    "dahimi": {
+      "wer": 222.3965763195435,
+      "cer": 182.68854877374147,
+      "chrf": 8.974189627129862,
+      "bleu": 0.13565045862219757,
+      "loop_rate": 11.277330264672036,
+      "n": 1738,
+      "wer_ci95": [
+        206.77595605800983,
+        238.91075664054156
+      ],
+      "cer_ci95": [
+        169.89662861967315,
+        196.1743970024173
+      ]
+    }
+  }
+}

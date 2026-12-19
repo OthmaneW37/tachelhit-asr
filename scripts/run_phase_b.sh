@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 source scripts/env.sh
+limit_memory "scripts/$(basename "$0")" "$@"
+guard_disk &
 
 evaluate() {  # evaluate <model> <output name>
     if [ ! -f "results/phase_b/$2/metrics.json" ]; then

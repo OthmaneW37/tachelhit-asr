@@ -37,9 +37,9 @@ training:
   bf16: true
   eval_strategy: steps
   eval_steps: 300
-  save_strategy: steps
-  save_steps: 300
-  save_total_limit: 2        # ~3 GB each with the optimiser state
+  save_strategy: best         # write a checkpoint only when validation chrF improves
+  save_total_limit: 1
+  save_only_model: true       # 1 GB per checkpoint instead of 3; resuming restarts the optimiser
   logging_steps: 25
   predict_with_generate: true
   generation_max_length: 225
@@ -47,7 +47,7 @@ training:
   metric_for_best_model: chrf
   greater_is_better: true
   report_to: none        # set to wandb after `pip install -e .[track]`
-  dataloader_num_workers: 4   # audio decoding and log-mel extraction happen here
+  dataloader_num_workers: 2   # audio decoding and log-mel extraction happen here
   remove_unused_columns: false   # the collator needs the raw audio and text columns
   label_names: [labels]
   push_to_hub: false     # set true to publish to the Hub at the end
