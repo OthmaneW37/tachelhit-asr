@@ -7,13 +7,15 @@
 from pathlib import Path
 
 import numpy as np
+from huggingface_hub import snapshot_download
 
 from .data import SAMPLING_RATE, decode_audio
-from .infer import MMS_MODEL, load_recognizer, recognize
+from .infer import load_recognizer, recognize
 from .tifinagh import latin_to_tifinagh
 
 ROOT = Path(__file__).resolve().parents[2]
-HUB_ARABIC_MODEL = "OthmaneW/tachelhit-asr"
+HUB_MODEL = "OthmaneW/tachelhit-asr"  # Whisper at the root, MMS adapter in a subfolder
+HUB_ADAPTER_FOLDER = "mms-shi-latin"
 OUTPUTS = ("tifinagh", "latin", "arabic")
 
 
@@ -24,12 +26,16 @@ def _local_or(folder: str, marker: str, fallback: str) -> str:
 
 def default_arabic_model() -> str:
     """The locally trained model when there is one, otherwise the published one."""
-    return _local_or("whisper-small-shi2ar", "model.safetensors", HUB_ARABIC_MODEL)
+    return _local_or("whisper-small-shi2ar", "model.safetensors", HUB_MODEL)
 
 
 def default_latin_model() -> str:
-    """The locally fine-tuned MMS adapter when there is one, otherwise stock MMS."""
-    return _local_or("mms-shi-latin", "adapter.safetensors", MMS_MODEL)
+    """The locally fine-tuned MMS adapter when there is one, otherwise the published one."""
+    local = _local_or(HUB_ADAPTER_FOLDER, "adapter.safetensors", "")
+    if local:
+        return local
+    root = snapshot_download(HUB_MODEL, allow_patterns=f"{HUB_ADAPTER_FOLDER}/*")
+    return str(Path(root) / HUB_ADAPTER_FOLDER)
 
 
 def read_audio(path: str | Path) -> np.ndarray:

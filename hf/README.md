@@ -31,9 +31,23 @@ Speech recognition and speech translation for **Tachelhit** (Souss Amazigh, `shi
 
 Code, configs and roadmap: [github.com/OthmaneW37/tachelhit-asr](https://github.com/OthmaneW37/tachelhit-asr)
 
-## Usage
+## Two models in this repository
 
-The model outputs **Arabic text**: it translates Tachelhit speech, it does not transcribe it.
+| Folder | Task | Base model | Licence |
+|---|---|---|---|
+| root | speech → Arabic text | openai/whisper-small | MIT |
+| [`mms-shi-latin/`](mms-shi-latin) | speech → Tachelhit in Latin letters (and Tifinagh) | facebook/mms-1b-all | **CC-BY-NC 4.0** |
+
+The transcription adapter is the more accurate of the two. To use both:
+
+```bash
+pip install "tachelhit-asr @ git+https://github.com/OthmaneW37/tachelhit-asr"   # after PyTorch
+tachelhit-asr clip.wav
+```
+
+## Usage of the Arabic model
+
+The model at the root outputs **Arabic text**: it translates Tachelhit speech, it does not transcribe it.
 
 ```python
 from transformers import pipeline
