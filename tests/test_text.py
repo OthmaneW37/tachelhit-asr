@@ -83,7 +83,7 @@ def test_score_skips_empty_references_and_flags_loops():
 
 
 def test_latin_scoring_follows_the_transcription_guide_tags():
-    assert normalize_latin_transcript("iwi [fr:telefon] ns [noise]") == "iwi telefon ns"
+    assert normalize_latin_transcript("iwi [fr:telefon] ns [noise]") == "iwi telefun ns"
     assert normalize_latin_transcript("[ar: lḥamdulillah ] [?] *tagant") == "lḥamdulillah tagant"
     assert normalize_latin_transcript("[music]") == ""
 

@@ -33,8 +33,11 @@ def clean_arabic_target(text: str) -> str:
 
 
 def normalize_latin_transcript(text: str) -> str:
-    """Normalise Latin Tachelhit transcripts to IRCAM letters, without annotation marks."""
-    text = normalize_latin(strip_annotation_tags(text))
+    """Normalise Latin Tachelhit transcripts to IRCAM letters, without annotation marks.
+
+    "o" counts as "u": Tachelhit does not contrast them, and informal transcripts use both.
+    """
+    text = normalize_latin(strip_annotation_tags(text)).replace("o", "u")
     text = text.replace("-", " ")
     text = _PUNCT.sub(" ", text)
     return _SPACES.sub(" ", text).strip()
