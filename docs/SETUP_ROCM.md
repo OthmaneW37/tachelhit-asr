@@ -39,11 +39,22 @@ Install ROCm with `amdgpu-install -y --usecase=rocm` (kernel driver included), a
 
 | Model | Params | Setting |
 |---|---|---|
-| whisper-small | 244 M | full fine-tune, batch 16, gradient checkpointing |
+| whisper-small | 244 M | full fine-tune, batch 8 × 4 accumulation, gradient checkpointing |
 | whisper-medium | 769 M | full fine-tune, batch 4–8, gradient checkpointing, 8-bit Adam if needed |
-| whisper-large-v3 | 1.55 B | LoRA only |
+| whisper-large-v3 | 1.55 B | LoRA only (`configs/whisper-large-v3-lora-shi2ar.yaml`, untested) |
 
 `bitsandbytes` and FlashAttention support on ROCm varies by version; the default configs don't need them.
+
+## Speed settings (applied by `tachelhit_asr.device.setup_device`)
+
+Measured on the RX 9060 XT with PyTorch 2.9.1+rocm7.2.1:
+
+- No flash or memory-efficient attention kernel in this build, and the fallback runs in float32. Allowing
+  bf16 makes attention ~5x faster with half the memory.
+- MIOpen recompiles convolutions for every new audio length: 70 s per MMS training step instead of 0.7 s.
+  It is switched off (`torch.backends.cudnn.enabled = False`).
+
+Training also grows the Windows page file by ~10 GB on C:. Keep 15 GB free.
 
 ## Troubleshooting
 

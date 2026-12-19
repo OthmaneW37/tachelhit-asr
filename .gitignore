@@ -18,3 +18,8 @@ data/cache/
 
 .env
 .DS_Store
+
+# Only the metrics are versioned, not the dataset text they were computed from
+results/**/*_predictions.jsonl
+data/bench/audio/
+data/bench/queue.jsonl

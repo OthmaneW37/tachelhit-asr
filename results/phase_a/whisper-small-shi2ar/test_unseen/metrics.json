@@ -1,0 +1,28 @@
+{
+  "model": "outputs/whisper-small-shi2ar",
+  "split": "test_unseen",
+  "max_samples": null,
+  "generation": {
+    "language": "arabic",
+    "task": "transcribe",
+    "max_length": 225
+  },
+  "results": {
+    "dahimi": {
+      "wer": 118.33095577746077,
+      "cer": 88.38096994283607,
+      "chrf": 16.94831567870267,
+      "bleu": 1.1246531224571956,
+      "loop_rate": 0.9781357882623706,
+      "n": 1738,
+      "wer_ci95": [
+        113.86547969771972,
+        122.86147399078659
+      ],
+      "cer_ci95": [
+        84.20028800915175,
+        92.99652594111626
+      ]
+    }
+  }
+}

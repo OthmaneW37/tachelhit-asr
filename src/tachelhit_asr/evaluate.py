@@ -1,18 +1,24 @@
-"""Evaluate a Whisper checkpoint (local folder or Hub id) on Tachelhit test sets.
+"""Evaluate a Whisper or MMS checkpoint (local folder or Hub id) on Tachelhit test sets.
 
 Usage:
     python -m tachelhit_asr.evaluate --model openai/whisper-small --sources dahimi tutlait_souss
+    python -m tachelhit_asr.evaluate --model outputs/whisper-small-shi2ar \
+        --sources dahimi --split test_unseen
+    python -m tachelhit_asr.evaluate --model facebook/mms-1b-all --sources aitdihim_latin tosd
 """
 
 import argparse
 import json
 from pathlib import Path
 
-import torch
-from transformers import WhisperForConditionalGeneration, WhisperProcessor
-
-from .data import SAMPLING_RATE, decode_audio, load_source
+from .data import SOURCES, decode_audio, load_source
+from .infer import load_recognizer
 from .metrics import score
+
+TABLE_HEADER = (
+    "| Model | Test set | Split | n | WER ↓ | CER ↓ | chrF ↑ | BLEU ↑ |\n"
+    "|---|---|---|---|---|---|---|---|"
+)
 
 
 def main() -> None:
@@ -22,44 +28,64 @@ def main() -> None:
     parser.add_argument("--split", default="test")
     parser.add_argument("--language", default="arabic")
     parser.add_argument("--task", default="transcribe")
-    parser.add_argument("--normalizer", default="arabic")
+    parser.add_argument("--normalizer", help="default: the script of each source")
     parser.add_argument("--batch-size", type=int, default=16)
-    parser.add_argument("--max-samples", type=int)
+    parser.add_argument("--max-samples", type=int, help="random subset per source (seeded)")
+    parser.add_argument("--num-beams", type=int, default=1)
+    parser.add_argument(
+        "--no-repeat-ngram-size", type=int, default=0,
+        help="e.g. 3 to stop repetition loops; keep 0 for numbers comparable to other work",
+    )
+    parser.add_argument("--bootstrap", type=int, default=1000, help="resamples for 95%% intervals")
     parser.add_argument("--out", default="outputs/eval")
     args = parser.parse_args()
 
-    device = "cuda" if torch.cuda.is_available() else "cpu"  # ROCm builds also report "cuda"
-    dtype = torch.bfloat16 if device == "cuda" else torch.float32
-    processor = WhisperProcessor.from_pretrained(args.model)
-    model = WhisperForConditionalGeneration.from_pretrained(args.model, torch_dtype=dtype).to(device)
-    model.eval()
+    generation = {}
+    if args.num_beams > 1:
+        generation["num_beams"] = args.num_beams
+    if args.no_repeat_ngram_size:
+        generation["no_repeat_ngram_size"] = args.no_repeat_ngram_size
+    recognizer = load_recognizer(args.model, args.language, args.task, **generation)
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
     results = {}
     for name in args.sources:
         ds = load_source(name, args.split, args.max_samples)
-        preds, refs = [], []
+        preds = []
         for start in range(0, len(ds), args.batch_size):
-            batch = ds[start : start + args.batch_size]
-            arrays = [decode_audio(a) for a in batch["audio"]]
-            feats = processor.feature_extractor(
-                arrays, sampling_rate=SAMPLING_RATE, return_tensors="pt"
-            ).input_features.to(device, dtype)
-            with torch.inference_mode():
-                ids = model.generate(feats, language=args.language, task=args.task, max_new_tokens=225)
-            preds += processor.batch_decode(ids, skip_special_tokens=True)
-            refs += batch["text"]
-        results[name] = score(preds, refs, args.normalizer)
-        print(name, results[name])
+            batch = [ds[i] for i in range(start, min(start + args.batch_size, len(ds)))]
+            preds += recognizer([decode_audio(item["audio"]) for item in batch])
+        refs = [row["text"] for row in ds.rows]
+        normalizer = args.normalizer or SOURCES[name].script
+        results[name] = score(preds, refs, normalizer, bootstrap=args.bootstrap)
+        print(name, json.dumps(results[name]))
         with open(out_dir / f"{name}_predictions.jsonl", "w", encoding="utf-8") as f:
-            f.writelines(
-                json.dumps({"prediction": p, "reference": r}, ensure_ascii=False) + "\n"
-                for p, r in zip(preds, refs)
-            )
+            for pred, row in zip(preds, ds.rows):
+                record = {
+                    "prediction": pred,
+                    "reference": row["text"],
+                    "duration": row["duration"],
+                    "group": row["group"],
+                }
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
+    summary = {
+        "model": args.model,
+        "split": args.split,
+        "max_samples": args.max_samples,
+        "generation": recognizer.generation,
+        "results": results,
+    }
     with open(out_dir / "metrics.json", "w", encoding="utf-8") as f:
-        json.dump({"model": args.model, "split": args.split, "results": results}, f, indent=2)
+        json.dump(summary, f, indent=2)
+
+    print("\n" + TABLE_HEADER)
+    for name, m in results.items():
+        print(
+            f"| {args.model} | {name} | {args.split} | {m['n']} | {m['wer']:.1f} | {m['cer']:.1f} "
+            f"| {m['chrf']:.1f} | {m['bleu']:.1f} |"
+        )
 
 
 if __name__ == "__main__":
