@@ -24,7 +24,8 @@ Transcripts are written in the **IRCAM Latin alphabet**. Tifinagh is generated a
 | k | ⴽ | k | | ẓ | ⵥ | emphatic z |
 | l | ⵍ | l | | ʷ | ⵯ | labialisation (gʷ, kʷ) |
 
-Typing tip: `gh`, `ch`, `3` are accepted and converted to `ɣ`, `c`, `ɛ`.
+Typing tip: `gh`, `kh`, `ch` and the chat digits `3`, `7`, `9` (inside a word) are accepted and converted to
+`ɣ`, `x`, `c`, `ɛ`, `ḥ`, `q`.
 
 ## Rules
 

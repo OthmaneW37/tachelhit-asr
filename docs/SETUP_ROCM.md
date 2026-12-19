@@ -39,9 +39,9 @@ Install ROCm with `amdgpu-install -y --usecase=rocm` (kernel driver included), a
 
 | Model | Params | Setting |
 |---|---|---|
-| whisper-small | 244 M | full fine-tune, batch 16, gradient checkpointing |
+| whisper-small | 244 M | full fine-tune, batch 8 × 4 accumulation, gradient checkpointing |
 | whisper-medium | 769 M | full fine-tune, batch 4–8, gradient checkpointing, 8-bit Adam if needed |
-| whisper-large-v3 | 1.55 B | LoRA only |
+| whisper-large-v3 | 1.55 B | LoRA only (`configs/whisper-large-v3-lora-shi2ar.yaml`, untested) |
 
 `bitsandbytes` and FlashAttention support on ROCm varies by version; the default configs don't need them.
 

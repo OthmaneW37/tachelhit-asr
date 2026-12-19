@@ -4,12 +4,24 @@ model_name: openai/whisper-small
 language: arabic       # output language token; Whisper has no Tachelhit token
 task: transcribe       # "transcribe" into Arabic text works better than Whisper's English-only "translate"
 normalizer: arabic
+seed: 42
 
-train_sources: [dahimi, tutlait_souss]
+train_sources: [dahimi, tutlait_souss, aitdihim_arabic]
 eval_sources: [dahimi, tutlait_souss]
-eval_split: test
+# Model selection uses validation (dahimi: 6 films never seen in training), never the test sets.
+eval_split: validation
 max_eval_samples: 500  # per source; keeps generation-based eval fast
-num_proc: null        # multiprocess map hangs under WSL; single process takes ~15 min
+
+filters:                      # training data only
+  min_duration: 0.3
+  max_chars_per_second: 25    # drops ~4% of dahimi: subtitles misaligned with the audio
+  max_chars: 400              # ~160 tokens; longer labels cost memory out of proportion
+
+model_config:
+  apply_spec_augment: true    # time masking; the usual guard against overfitting ~20 h of data
+  mask_time_prob: 0.05
+
+early_stopping_patience: 4    # evaluations without a better chrF
 
 training:
   output_dir: outputs/whisper-small-shi2ar
@@ -33,8 +45,8 @@ training:
   metric_for_best_model: chrf
   greater_is_better: true
   report_to: none        # set to wandb after `pip install -e .[track]`
-  dataloader_num_workers: 2
-  remove_unused_columns: false
+  dataloader_num_workers: 4   # audio decoding and log-mel extraction happen here
+  remove_unused_columns: false   # the collator needs the raw audio and text columns
   label_names: [labels]
   push_to_hub: false     # set true to publish to the Hub at the end
   hub_model_id: OthmaneW/tachelhit-asr

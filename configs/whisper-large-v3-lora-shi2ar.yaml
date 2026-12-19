@@ -1,0 +1,56 @@
+# Phase A with Whisper large-v3 and LoRA adapters (needs `pip install -e ".[lora]"`).
+# Only ~1% of the weights train, so the 1.55 B-parameter model fits 16 GB in bf16.
+# Not yet run on the RX 9060 XT: if memory runs out, halve the batch and double the accumulation.
+model_name: openai/whisper-large-v3
+language: arabic
+task: transcribe
+normalizer: arabic
+seed: 42
+
+train_sources: [dahimi, tutlait_souss, aitdihim_arabic]
+eval_sources: [dahimi, tutlait_souss]
+eval_split: validation
+max_eval_samples: 300
+
+filters:
+  min_duration: 0.3
+  max_chars_per_second: 25
+  max_chars: 400              # ~160 tokens; longer labels cost memory out of proportion
+
+model_config:
+  apply_spec_augment: true
+  mask_time_prob: 0.05
+
+lora:
+  r: 32
+  lora_alpha: 64
+  lora_dropout: 0.05
+  target_modules: [q_proj, v_proj]
+
+early_stopping_patience: 4
+
+training:
+  output_dir: outputs/whisper-large-v3-lora-shi2ar
+  per_device_train_batch_size: 4
+  gradient_accumulation_steps: 8    # effective batch 32
+  per_device_eval_batch_size: 4
+  learning_rate: 1.0e-4             # adapters start from zero and take a higher rate than full fine-tuning
+  warmup_steps: 200
+  max_steps: 3000
+  gradient_checkpointing: true
+  bf16: true
+  eval_strategy: steps
+  eval_steps: 500
+  save_strategy: steps
+  save_steps: 500
+  save_total_limit: 2
+  logging_steps: 25
+  predict_with_generate: true
+  generation_max_length: 225
+  load_best_model_at_end: true
+  metric_for_best_model: chrf
+  greater_is_better: true
+  report_to: none
+  dataloader_num_workers: 4
+  remove_unused_columns: false   # the collator needs the raw audio and text columns
+  label_names: [labels]

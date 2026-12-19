@@ -11,6 +11,13 @@ eval_split: test
 max_train_samples: 16
 max_eval_samples: 8
 
+filters:
+  min_duration: 0.3
+  max_chars_per_second: 25
+
+model_config:
+  apply_spec_augment: true
+
 training:
   output_dir: outputs/smoke-test
   per_device_train_batch_size: 4
@@ -24,5 +31,5 @@ training:
   predict_with_generate: true
   generation_max_length: 64
   report_to: none
-  remove_unused_columns: false
+  remove_unused_columns: false   # the collator needs the raw audio and text columns
   label_names: [labels]
