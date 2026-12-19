@@ -49,6 +49,8 @@ def evaluate(model, processor, sets: dict[str, Examples], batch_size: int) -> di
                 preds += ctc_transcribe(model, processor, [decode_audio(i["audio"]) for i in items])
         results[name] = score(preds, [row["text"] for row in ds.rows], "latin")
     model.train()
+    if model.device.type == "cuda":
+        torch.cuda.empty_cache()
     return results
 
 
@@ -59,18 +61,25 @@ def main() -> None:
     with open(args.config, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     set_seed(cfg["seed"])
-    device, _ = setup_device()
+    device, dtype = setup_device()
+    if device == "cuda" and cfg.get("max_vram_gb"):
+        # Clips of varying length fragment the GPU cache; a cap makes PyTorch recycle it instead.
+        total = torch.cuda.get_device_properties(0).total_memory / 1e9
+        torch.cuda.set_per_process_memory_fraction(min(1.0, cfg["max_vram_gb"] / total))
     out_dir = Path(cfg["output_dir"])
 
-    model, processor = load_mms(cfg["model_name"], cfg["language"])
+    model, processor = load_mms(cfg["model_name"], cfg["language"], dtype)
     vocab = {token for token in processor.tokenizer.get_vocab() if len(token) == 1} - {"|"}
     model.config.ctc_zero_infinity = True
     model.config.ctc_loss_reduction = "mean"
     model.requires_grad_(False)
     params = [p for _, p in adapter_weights(model)]
-    for p in params:
+    for p in params:  # frozen weights stay in bf16, trained ones need full precision
+        p.data = p.data.float()
         p.requires_grad_(True)
     model.to(device).train()
+    # 48 layers of activations do not fit 16 GB; recompute them during the backward pass.
+    model.gradient_checkpointing_enable({"use_reentrant": False})
     print(f"training {sum(p.numel() for p in params) / 1e6:.1f} M weights")
 
     train = Examples.concat([
@@ -87,6 +96,7 @@ def main() -> None:
     print(f"train: {len(train)} clips ({train.hours():.2f} h)")
 
     batch_size, epochs = cfg["batch_size"], cfg["epochs"]
+    eval_batch_size = max(1, batch_size // 2)  # validation clips can be twice as long
     steps_per_epoch = -(-len(train) // batch_size)
     optimizer = torch.optim.AdamW(params, lr=cfg["learning_rate"], weight_decay=0.01)
     scheduler = get_linear_schedule_with_warmup(
@@ -96,7 +106,7 @@ def main() -> None:
     def mean_cer(results: dict) -> float:
         return sum(r["cer"] for r in results.values()) / len(results)
 
-    results = evaluate(model, processor, evals, batch_size)
+    results = evaluate(model, processor, evals, eval_batch_size)
     best, history = mean_cer(results), [{"epoch": 0, "results": results}]
     save_adapter(model, processor, out_dir, cfg["model_name"], cfg["language"])
     print(f"epoch 0 (stock adapter): validation CER {best:.2f}", flush=True)
@@ -127,7 +137,7 @@ def main() -> None:
             scheduler.step()
             optimizer.zero_grad()
             total += loss.item()
-        results = evaluate(model, processor, evals, batch_size)
+        results = evaluate(model, processor, evals, eval_batch_size)
         cer = mean_cer(results)
         history.append({"epoch": epoch, "loss": total / steps_per_epoch, "results": results})
         kept = cer < best

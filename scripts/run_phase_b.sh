@@ -17,8 +17,9 @@ evaluate() {  # evaluate <model> <output name>
 echo "== stock MMS $(date)"
 evaluate facebook/mms-1b-all mms-1b-all-zeroshot
 echo "== adapter fine-tuning $(date)"
-if [ ! -f outputs/mms-shi-latin/history.json ]; then
+if [ ! -f outputs/mms-shi-latin/done ]; then
     python -W ignore -m tachelhit_asr.train_ctc --config configs/mms-shi-latin.yaml
+    touch outputs/mms-shi-latin/done
 fi
 echo "== fine-tuned evaluation $(date)"
 evaluate outputs/mms-shi-latin mms-shi-latin

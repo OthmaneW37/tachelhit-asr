@@ -79,7 +79,8 @@ def ctc_transcribe(model: Wav2Vec2ForCTC, processor, arrays: list[np.ndarray]) -
     lengths = model._get_feat_extract_output_lengths(inputs.attention_mask.sum(-1))
     ids = logits.argmax(-1).cpu()
     texts = [processor.tokenizer.decode(row[:n]) for row, n in zip(ids, lengths.tolist())]
-    return [normalize_latin(t).strip() for t in texts]
+    # MMS joins clitics with U+2010 hyphens; the IRCAM spelling separates them with spaces.
+    return [" ".join(normalize_latin(t).replace("\u2010", " ").split()) for t in texts]
 
 
 class CTCRecognizer:
