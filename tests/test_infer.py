@@ -60,6 +60,33 @@ def test_read_audio_explains_bad_files(tmp_path):
         read_audio(tmp_path / "missing.wav")
 
 
+def test_pipeline_cascade_mt_translates_from_tifinagh(monkeypatch):
+    calls = []
+
+    def fake_load(model, *args, **kwargs):
+        return lambda arrays: ["azul"] * len(arrays)
+
+    class FakeTranslator:
+        def __init__(self, model):
+            self.model = model
+
+        def __call__(self, text, target="arabic", **kwargs):
+            calls.append((text, target))
+            return f"{target}:{text}"
+
+    monkeypatch.setattr("tachelhit_asr.pipeline.load_recognizer", fake_load)
+    monkeypatch.setattr("tachelhit_asr.pipeline.NLLBTranslator", FakeTranslator)
+    pipeline = TachelhitPipeline(latin_model="mms", lm_path="", mt_model="fake-nllb")
+    out = pipeline(noise(1), ("tifinagh", "latin", "arabic", "french"))
+    assert out == {
+        "tifinagh": "ⴰⵣⵓⵍ",
+        "latin": "azul",
+        "arabic": "arabic:ⴰⵣⵓⵍ",
+        "french": "french:ⴰⵣⵓⵍ",
+    }
+    assert calls == [("ⴰⵣⵓⵍ", "arabic"), ("ⴰⵣⵓⵍ", "french")]
+
+
 def test_ctc_target_uses_mms_letters():
     vocab = set("abdefghijklmnqrstuwyzġšεḍḥḫṣṭẓ")
     assert ctc_target("Tiɣrmt, cuf [fr:telefon] 12 x!", vocab) == "tiġrmt šuf telefun ḫ"

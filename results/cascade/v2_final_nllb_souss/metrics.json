@@ -1,0 +1,78 @@
+{
+  "asr": "outputs/mms-shi-latin-v2-final",
+  "lm": "outputs/lm/tachelhit_3gram.arpa",
+  "mt": "outputs/nllb-shi2ar",
+  "results": {
+    "tachelhiyt_darija_unseen_skeleton_cer": 29.71,
+    "tutlait_souss:test": {
+      "wer": 94.33817903596021,
+      "cer": 69.48920644572819,
+      "chrf": 19.926894564455022,
+      "bleu": 1.8353371761884953,
+      "loop_rate": 0.0,
+      "n": 150,
+      "wer_ci95": [
+        91.2142745834114,
+        97.71756706531485
+      ],
+      "cer_ci95": [
+        66.36012217844367,
+        72.56740550748057
+      ]
+    },
+    "aitdihim_arabic:test": {
+      "wer": 96.22047244094489,
+      "cer": 71.968,
+      "chrf": 20.961802377228324,
+      "bleu": 2.395862955058312,
+      "loop_rate": 0.0,
+      "n": 154,
+      "wer_ci95": [
+        91.39643224380852,
+        100.8768418090658
+      ],
+      "cer_ci95": [
+        68.10958966257905,
+        76.10749952471316
+      ]
+    },
+    "dahimi:test_unseen": {
+      "wer": 98.40406562054208,
+      "cer": 72.86372856352573,
+      "chrf": 19.34630228698983,
+      "bleu": 2.2988788973808183,
+      "loop_rate": 0.0,
+      "n": 1738,
+      "wer_ci95": [
+        97.22660976138667,
+        99.47624652369991
+      ],
+      "cer_ci95": [
+        71.99006149104397,
+        73.62166149275268
+      ]
+    }
+  },
+  "probes": [
+    {
+      "shi": "ar ttiriɣ tutlayt inu tamaziɣt",
+      "ar": "أحب لغتي الأمازيغية",
+      "fr": "J'aime ma langue amazighite."
+    },
+    {
+      "shi": "azul fllak a gma, manzakmin ?",
+      "ar": "مرحبا بك يا عمي، كيف حالك ؟",
+      "fr": "Bonjour, petit frère, comment allez-vous ?"
+    },
+    {
+      "shi": "mani igan tamazirt nk ?",
+      "ar": "أين هي بلدك ؟",
+      "fr": "Quel est ton pays ?"
+    },
+    {
+      "shi": "irbi ɛafam fk imik n tisnt iɣ darm tlla",
+      "ar": "هيا يا عابد أعطني بعض الملح إن كان لديك",
+      "fr": "Merci Afaam, donne-moi un peu de sang si tu en as."
+    }
+  ]
+}

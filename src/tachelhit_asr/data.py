@@ -9,8 +9,10 @@ Usage (statistics only):
 
 import argparse
 import io
+import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -204,6 +206,49 @@ def load_source(name: str, split: str, max_samples: int | None = None, seed: int
 def load_mixture(names: list[str], split: str, max_samples: int | None = None) -> Examples:
     """Concatenate sources; `max_samples` applies to each source."""
     return Examples.concat([load_source(n, split, max_samples) for n in names])
+
+
+def load_pseudo_labels(manifest_path: str | Path, max_hours: float | None = None) -> Examples:
+    """Load filtered pseudo-labels zero-copy from a JSONL produced by `scripts/pseudo_label.py`."""
+    records = [
+        json.loads(line)
+        for line in Path(manifest_path).read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    if max_hours is not None:
+        # Prioritise highest-confidence clips when capping pseudo-label volume.
+        records.sort(key=lambda r: r.get("confidence", 0.0), reverse=True)
+        selected, total_sec = [], 0.0
+        for r in records:
+            if total_sec + r["duration"] > max_hours * 3600:
+                continue
+            selected.append(r)
+            total_sec += r["duration"]
+        records = selected
+
+    by_source: dict[tuple[str, str], list[dict]] = {}
+    for r in records:
+        by_source.setdefault((r["source"], r.get("split", "train")), []).append(r)
+
+    parts: list[tuple[Dataset, str]] = []
+    rows: list[dict] = []
+    for (name, split), items in by_source.items():
+        src = SOURCES[name]
+        native = split if split in src.native_splits else "train"
+        ds = load_dataset(src.repo, split=native).select_columns([src.audio_column])
+        ds = ds.cast_column(src.audio_column, Audio(decode=False))
+        part_idx = len(parts)
+        parts.append((ds, src.audio_column))
+        for r in items:
+            rows.append({
+                "part": part_idx,
+                "index": int(r["index"]),
+                "text": r["text"],
+                "source": f"pseudo_{name}",
+                "duration": float(r["duration"]),
+                "group": r.get("group"),
+            })
+    return Examples(parts, rows)
 
 
 def quality_filter(

@@ -1,0 +1,78 @@
+{
+  "asr": "outputs/mms-shi-latin-v2",
+  "lm": "outputs/lm/tachelhit_3gram.arpa",
+  "mt": "Tamazight-NLP/NLLB-200-600M-Tamazight-16-04-2026-3-epoch",
+  "results": {
+    "tachelhiyt_darija_unseen_skeleton_cer": 29.25,
+    "tutlait_souss:test": {
+      "wer": 96.32746748278501,
+      "cer": 71.37427789601702,
+      "chrf": 19.12314984769614,
+      "bleu": 0.9909893153634647,
+      "loop_rate": 0.0,
+      "n": 150,
+      "wer_ci95": [
+        93.34644614770842,
+        99.288939413347
+      ],
+      "cer_ci95": [
+        68.17021066666632,
+        74.19191076011502
+      ]
+    },
+    "aitdihim_arabic:test": {
+      "wer": 98.4251968503937,
+      "cer": 74.656,
+      "chrf": 19.506425743353013,
+      "bleu": 1.8326741871442307,
+      "loop_rate": 0.0,
+      "n": 154,
+      "wer_ci95": [
+        94.92546983494339,
+        102.33136645962733
+      ],
+      "cer_ci95": [
+        71.22279384374258,
+        78.53256190942247
+      ]
+    },
+    "dahimi:test_unseen": {
+      "wer": 102.40727532097004,
+      "cer": 76.85413977503227,
+      "chrf": 17.21730328158644,
+      "bleu": 0.9446024559626522,
+      "loop_rate": 0.0,
+      "n": 1738,
+      "wer_ci95": [
+        101.34656966383241,
+        103.35153851645606
+      ],
+      "cer_ci95": [
+        76.00618897291784,
+        77.70369520521945
+      ]
+    }
+  },
+  "probes": [
+    {
+      "shi": "ar ttiriɣ tutlayt inu tamaziɣt",
+      "ar": "أحب لغتي الأمازيغية",
+      "fr": "J'aime ma langue amazighite"
+    },
+    {
+      "shi": "azul fllak a gma, manzakmin ?",
+      "ar": "مرحبا بك يا غاما، منازكمين ؟",
+      "fr": "Bonjour à toi, Gamma, Manzackmin ?"
+    },
+    {
+      "shi": "mani igan tamazirt nk ?",
+      "ar": "أين بلدك ؟",
+      "fr": "Quel est ton pays ?"
+    },
+    {
+      "shi": "irbi ɛafam fk imik n tisnt iɣ darm tlla",
+      "ar": "يرفع العافم ويمنح بعض الملح إن كان لديك",
+      "fr": "Il faut que tu donnes un peu de sang si tu l'as"
+    }
+  ]
+}

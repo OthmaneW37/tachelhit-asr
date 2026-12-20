@@ -49,6 +49,7 @@ def test_clean_arabic_target_keeps_spelling_and_punctuation():
 
 def test_normalize_latin_keeps_special_letters():
     assert normalize_latin_transcript("Ad-iɣ, ḍaṛ!") == "ad iɣ ḍaṛ"
+    assert normalize_latin_transcript("ur\u2010ssinġ") == "ur ssinɣ"
 
 
 def test_normalize_tifinagh_strips_punctuation():

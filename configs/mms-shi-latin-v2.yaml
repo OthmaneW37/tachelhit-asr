@@ -1,0 +1,34 @@
+# Phase B v2: Semi-supervised Tachelhit transcription (MMS `shi` adapter)
+# Combines human-labeled gold data (repeated 2x) with high-precision multi-speaker Souss
+# pseudo-labels (tachelhiyt_darija + tutlait_souss + dahimi train splits only) + acoustic aug.
+model_name: facebook/mms-1b-all
+language: shi
+output_dir: outputs/mms-shi-latin-v2
+seed: 42
+
+train_sources: [aitdihim_latin, tosd]
+gold_repeat: 2
+pseudo_labels: outputs/pseudo_labels/souss_hi88.jsonl
+eval_sources: [aitdihim_latin, tosd]
+
+filters:
+  min_duration: 0.3
+  max_duration: 14.0
+  max_chars_per_second: 25
+
+augment:
+  spec_augment: true
+  mask_time_prob: 0.05
+  mask_feature_prob: 0.05
+  speed_range: [0.92, 1.08]
+  speed_prob: 0.4
+  gain_db: 5.0
+  gain_prob: 0.4
+  noise_snr_db: [18.0, 30.0]
+  noise_prob: 0.25
+
+batch_size: 8
+max_vram_gb: 8
+epochs: 8
+learning_rate: 2.5e-4
+warmup_steps: 200

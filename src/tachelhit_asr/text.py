@@ -38,7 +38,7 @@ def normalize_latin_transcript(text: str) -> str:
     "o" counts as "u": Tachelhit does not contrast them, and informal transcripts use both.
     """
     text = normalize_latin(strip_annotation_tags(text)).replace("o", "u")
-    text = text.replace("-", " ")
+    text = text.replace("-", " ").replace("\u2010", " ")
     text = _PUNCT.sub(" ", text)
     return _SPACES.sub(" ", text).strip()
 
