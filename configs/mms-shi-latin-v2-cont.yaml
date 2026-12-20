@@ -1,0 +1,33 @@
+# Phase B v2 continuation (epochs 6-9): refine from epoch-5 checkpoint with lower LR.
+model_name: facebook/mms-1b-all
+language: shi
+init_adapter: outputs/mms-shi-latin-v2
+output_dir: outputs/mms-shi-latin-v2-final
+seed: 100
+
+train_sources: [aitdihim_latin, tosd]
+gold_repeat: 2
+pseudo_labels: outputs/pseudo_labels/souss_hi88.jsonl
+eval_sources: [aitdihim_latin, tosd]
+
+filters:
+  min_duration: 0.3
+  max_duration: 14.0
+  max_chars_per_second: 25
+
+augment:
+  spec_augment: true
+  mask_time_prob: 0.05
+  mask_feature_prob: 0.05
+  speed_range: [0.92, 1.08]
+  speed_prob: 0.4
+  gain_db: 5.0
+  gain_prob: 0.4
+  noise_snr_db: [18.0, 30.0]
+  noise_prob: 0.25
+
+batch_size: 8
+max_vram_gb: 8
+epochs: 4
+learning_rate: 1.0e-4
+warmup_steps: 50

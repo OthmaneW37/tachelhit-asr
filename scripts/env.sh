@@ -8,6 +8,11 @@ if [ -z "${HF_HUB_CACHE:-}" ]; then
         if [ -d "$dir" ]; then export HF_HUB_CACHE="$dir"; break; fi
     done
 fi
+if [ -z "${HF_TOKEN_PATH:-}" ] && [ -z "${HF_TOKEN:-}" ]; then
+    for tok in /mnt/c/Users/*/.cache/huggingface/token; do
+        if [ -f "$tok" ]; then export HF_TOKEN_PATH="$tok"; break; fi
+    done
+fi
 
 # On WSL, Linux's file cache and the GPU memory both grow the Windows page file. On a nearly full C:
 # drive that can stop everything, so long runs cap the former and stop before the disk is full.

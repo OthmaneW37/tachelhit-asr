@@ -36,6 +36,10 @@ def main() -> None:
         "--no-repeat-ngram-size", type=int, default=0,
         help="e.g. 3 to stop repetition loops; keep 0 for numbers comparable to other work",
     )
+    parser.add_argument("--lm", help="optional KenLM ARPA/binary path for CTC beam-search decoding")
+    parser.add_argument("--lm-alpha", type=float, default=0.5)
+    parser.add_argument("--lm-beta", type=float, default=1.0)
+    parser.add_argument("--beam-width", type=int, default=50)
     parser.add_argument("--bootstrap", type=int, default=1000, help="resamples for 95%% intervals")
     parser.add_argument("--out", default="outputs/eval")
     args = parser.parse_args()
@@ -45,7 +49,16 @@ def main() -> None:
         generation["num_beams"] = args.num_beams
     if args.no_repeat_ngram_size:
         generation["no_repeat_ngram_size"] = args.no_repeat_ngram_size
-    recognizer = load_recognizer(args.model, args.language, args.task, **generation)
+    recognizer = load_recognizer(
+        args.model,
+        args.language,
+        args.task,
+        lm_path=args.lm,
+        lm_alpha=args.lm_alpha,
+        lm_beta=args.lm_beta,
+        beam_width=args.beam_width,
+        **generation,
+    )
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)

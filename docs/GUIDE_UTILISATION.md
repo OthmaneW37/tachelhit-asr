@@ -12,6 +12,7 @@ wsl -d Ubuntu-24.04 -u root -- bash scripts/run_demo.sh
 
 Puis ouvre <http://localhost:7860> : enregistre ta voix ou dépose un fichier wav, flac, mp3 ou ogg/opus
 (les messages vocaux WhatsApp sont en opus), et clique sur « Transcrire et traduire ».
+Tu obtiens **4 sorties** : **Tifinagh (`ⵜⴰⵛⵍⵃⵉⵜ`)**, **Latin IRCAM**, **Traduction Arabe** et **Traduction Française** (via la cascade `MMS v2 + KenLM → NLLB-200 adapté au Souss`).
 Le premier essai est plus long, le temps de charger les modèles. `Ctrl+C` arrête la démo.
 
 ## Ligne de commande
@@ -20,13 +21,26 @@ Le premier essai est plus long, le temps de charger les modèles. `Ctrl+C` arrê
 wsl -d Ubuntu-24.04 -u root -- bash -c "source scripts/env.sh; tachelhit-asr mon_audio.wav"
 ```
 
-`--output arabic` ne donne que la traduction, `--json` produit une ligne JSON par fichier.
+Options utiles :
+- `--output tifinagh latin` ou `--output arabic french` pour choisir les sorties ;
+- `--latin-model hf-audio/omniasr-llm-1b-v2` pour tester **Meta Omnilingual ASR v2** (`shi_Latn`, licence Apache-2.0 commerciale) ;
+- `--lm ""` pour désactiver le modèle de langue KenLM (décodage greedy) ;
+- `--json` produit une ligne JSON par fichier.
+
+## Collecter des voix du Souss (toi + famille/amis)
+
+```powershell
+wsl -d Ubuntu-24.04 -u root -- bash -c "cd /mnt/c/Users/othma/Downloads/tachelhit-asr; source scripts/env.sh; python scripts/record_app.py"
+```
+
+Puis ouvre <http://localhost:7862> : 20 phrases phonétiquement riches + 5 questions ouvertes de parole spontanée, pensées pour des micro-sessions de **5 à 10 min par locuteur** (en variant les voix et villes du Souss). Les clips WAV 16 kHz et le manifeste sont enregistrés dans `data/recordings/`.
 
 ## Relancer les entraînements
 
 ```powershell
-wsl -d Ubuntu-24.04 -u root -- bash scripts/run_phase_a.sh   # parole -> arabe
-wsl -d Ubuntu-24.04 -u root -- bash scripts/run_phase_b.sh   # parole -> latin / tifinagh
+wsl -d Ubuntu-24.04 -u root -- bash scripts/run_phase_a.sh    # Whisper parole -> arabe
+wsl -d Ubuntu-24.04 -u root -- bash scripts/run_phase_b.sh    # MMS v1 parole -> latin / tifinagh
+wsl -d Ubuntu-24.04 -u root -- bash scripts/run_phase_b_v2.sh # MMS v2 semi-supervisé + KenLM
 ```
 
 Garde la fenêtre ouverte : WSL peut s'arrêter quand plus aucune fenêtre ne l'utilise. Les étapes déjà
