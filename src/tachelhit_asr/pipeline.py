@@ -16,8 +16,10 @@ from .tifinagh import latin_to_tifinagh
 from .translate import NLLBTranslator
 
 ROOT = Path(__file__).resolve().parents[2]
-HUB_MODEL = "OthmaneW/tachelhit-asr"  # Whisper at the root, MMS adapter in a subfolder
+HUB_MODEL = "OthmaneW/tachelhit-asr"  # Whisper at root; MMS, KenLM and NLLB-200 in subfolders
 HUB_ADAPTER_FOLDER = "mms-shi-latin"
+HUB_LM_FOLDER = "lm"
+HUB_MT_FOLDER = "nllb-shi2ar"
 OUTPUTS = ("tifinagh", "latin", "arabic")
 ALL_OUTPUTS = ("tifinagh", "latin", "arabic", "french", "english")
 
@@ -25,6 +27,11 @@ ALL_OUTPUTS = ("tifinagh", "latin", "arabic", "french", "english")
 def _local_or(folder: str, marker: str, fallback: str) -> str:
     path = ROOT / "outputs" / folder
     return str(path) if (path / marker).is_file() else fallback
+
+
+def _hub_subfolder(folder: str) -> str:
+    root = snapshot_download(HUB_MODEL, allow_patterns=f"{folder}/*")
+    return str(Path(root) / folder)
 
 
 def default_arabic_model() -> str:
@@ -38,27 +45,38 @@ def default_latin_model() -> str:
         local = _local_or(folder, "adapter.safetensors", "")
         if local:
             return local
-    root = snapshot_download(HUB_MODEL, allow_patterns=f"{HUB_ADAPTER_FOLDER}/*")
-    return str(Path(root) / HUB_ADAPTER_FOLDER)
+    return _hub_subfolder(HUB_ADAPTER_FOLDER)
 
 
-def default_lm_path() -> str | None:
-    """Return the local Tachelhit KenLM path when built and pyctcdecode/kenlm are available."""
-    path = ROOT / "outputs" / "lm" / "tachelhit_3gram.arpa"
-    if not path.is_file():
-        return None
+def _has_lm_deps() -> bool:
     try:
         import kenlm  # noqa: F401
         import pyctcdecode  # noqa: F401
     except ImportError:
+        return False
+    return True
+
+
+def default_lm_path() -> str | None:
+    """Return the local Tachelhit KenLM path, or fetch it from the Hub if LM deps are installed."""
+    if not _has_lm_deps():
         return None
-    return str(path)
+    path = ROOT / "outputs" / "lm" / "tachelhit_3gram.arpa"
+    if path.is_file():
+        return str(path)
+    try:
+        downloaded = Path(_hub_subfolder(HUB_LM_FOLDER)) / "tachelhit_3gram.arpa"
+        return str(downloaded) if downloaded.is_file() else None
+    except (OSError, ValueError, RuntimeError):
+        return None
 
 
 def default_mt_model() -> str | None:
-    """Return the local Souss-adapted NLLB-200 translator when available."""
-    local = _local_or("nllb-shi2ar", "model.safetensors", "")
-    return local or None
+    """Prefer the local Souss-adapted NLLB-200 translator, otherwise fetch it from the Hub."""
+    local = _local_or(HUB_MT_FOLDER, "model.safetensors", "")
+    if local:
+        return local
+    return f"hub://{HUB_MODEL}/{HUB_MT_FOLDER}"
 
 
 def read_audio(path: str | Path) -> np.ndarray:
@@ -76,9 +94,9 @@ def read_audio(path: str | Path) -> np.ndarray:
 class TachelhitPipeline:
     """Models are loaded on first use.
 
-    When a local NLLB-200 translator (`outputs/nllb-shi2ar`) is available and `arabic_model` is not
-    overridden explicitly, Arabic/French/English translations run in cascade from the Tifinagh
-    transcription (much more accurate than direct Whisper audio->Arabic).
+    By default (unless `arabic_model` is explicitly overridden to a Whisper checkpoint), Arabic,
+    French and English translations run in cascade from the Tifinagh transcription via our
+    Souss-adapted NLLB-200 translator (`nllb-shi2ar/`).
     """
 
     def __init__(
@@ -91,8 +109,8 @@ class TachelhitPipeline:
         mt_model: str | None = None,
     ):
         self.arabic_model = arabic_model or default_arabic_model()
-        self.latin_model = latin_model or default_latin_model()
-        self.lm_path = default_lm_path() if lm_path is None else (lm_path or None)
+        self._latin_model = latin_model
+        self._lm_path = lm_path  # None = auto-detect lazily, "" = explicitly disabled
         self.lm_alpha = lm_alpha
         self.lm_beta = lm_beta
         # Respect explicit Whisper override when mt_model is not explicitly requested.
@@ -103,6 +121,18 @@ class TachelhitPipeline:
         else:
             self.mt_model = default_mt_model()
         self._loaded: dict = {}
+
+    @property
+    def latin_model(self) -> str:
+        if self._latin_model is None:
+            self._latin_model = default_latin_model()
+        return self._latin_model
+
+    @property
+    def lm_path(self) -> str | None:
+        if self._lm_path is None:
+            self._lm_path = default_lm_path() or ""
+        return self._lm_path or None
 
     def _recognizer(self, kind: str):
         if kind not in self._loaded:
@@ -126,7 +156,12 @@ class TachelhitPipeline:
         if "mt" not in self._loaded:
             if not self.mt_model:
                 raise ValueError("No text translation model configured (pass mt_model=...).")
-            self._loaded["mt"] = NLLBTranslator(self.mt_model)
+            target = (
+                _hub_subfolder(HUB_MT_FOLDER)
+                if self.mt_model == f"hub://{HUB_MODEL}/{HUB_MT_FOLDER}"
+                else self.mt_model
+            )
+            self._loaded["mt"] = NLLBTranslator(target)
         return self._loaded["mt"]
 
     def __call__(
